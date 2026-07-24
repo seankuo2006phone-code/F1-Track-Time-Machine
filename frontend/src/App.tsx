@@ -623,7 +623,8 @@ function App() {
           {(() => {
             let aiData = null;
             if (store.cursorDist !== null && store.data1 && store.data2) {
-              const idx = store.data1.Distance.findIndex(d => d >= store.cursorDist);
+              const targetDist = store.cursorDist; // 提取成區域常數
+              const idx = store.data1.Distance.findIndex(d => d >= targetDist);
               if (idx !== -1) {
                 const s1 = Number(store.data1.Speed[idx]).toFixed(0); const t1 = Number(store.data1.Throttle[idx]).toFixed(0);
                 const s2 = Number(store.data2.Speed[idx]).toFixed(0); const t2 = Number(store.data2.Throttle[idx]).toFixed(0);
