@@ -479,7 +479,21 @@ function App() {
   const color2 = store.data2 ? getTeamColor(store.data2.Team) : '#E10600';
 
   return (
-    <div className="min-h-screen lg:h-screen w-screen bg-[#000000] text-gray-200 p-4 lg:p-6 font-sans selection:bg-[#E10600] flex flex-col overflow-x-hidden">
+    <div className="min-h-screen lg:h-screen w-screen bg-[#000000] text-gray-200 p-4 lg:p-6 font-sans selection:bg-[#E10600] flex flex-col overflow-x-hidden" style={{ '--driver1-main-color': color1, '--driver2-main-color': color2 } as React.CSSProperties}>
+      <style>{`
+        :root {
+          --driver1-main-color: #ffffff;
+          --driver2-main-color: #ffffff;
+        }
+        .text-driver-1 { color: var(--driver1-main-color) !important; }
+        .text-driver-2 { color: var(--driver2-main-color) !important; }
+        .bg-driver-1 { background-color: var(--driver1-main-color) !important; }
+        .bg-driver-2 { background-color: var(--driver2-main-color) !important; }
+        .border-driver-1 { border-color: var(--driver1-main-color) !important; }
+        .border-driver-2 { border-color: var(--driver2-main-color) !important; }
+        .track-path-driver-1 { stroke: var(--driver1-main-color); }
+        .track-path-driver-2 { stroke: var(--driver2-main-color); }
+      `}</style>
       
       <header className="-mx-4 lg:-mx-6 -mt-4 lg:-mt-6 mb-6 flex flex-col bg-[#15151e] border-t-[4px] border-[#e10600] shadow-xl shrink-0">
         <div className="flex items-center justify-between gap-8 px-4 lg:px-10 py-4 border-b border-white/10 overflow-x-auto whitespace-nowrap custom-scrollbar">
@@ -507,6 +521,12 @@ function App() {
               <SparklesIcon className="w-4 h-4 text-gray-400 group-hover:text-white" />
               <span>AI TELEMETRY ANALYSIS</span>
             </button>
+            <div className="driver-select text-driver-1 border border-driver-1 rounded px-3 py-2">
+              <span className="driver1-name-display text-sm font-bold">{store.data1 ? store.data1.Driver : DRIVER_MAP[store.driver1]}</span>
+            </div>
+            <div className="driver-select text-driver-2 border border-driver-2 rounded px-3 py-2">
+              <span className="driver2-name-display text-sm font-bold">{store.data2 ? store.data2.Driver : DRIVER_MAP[store.driver2]}</span>
+            </div>
           </div>
           {(() => {
             let aiData = null;
@@ -572,7 +592,7 @@ function App() {
           <div className="flex flex-col gap-4 pt-4 border-t border-white/10">
             {["DRIVER 1", "DRIVER 2"].map((label, i) => (
               <div key={label} className="flex flex-col gap-1">
-                <label className="text-[10px] tracking-[0.2em] uppercase font-bold transition-colors" style={{ color: i === 0 ? color1 : color2 }}>{label}</label>
+                <label className={`text-[10px] tracking-[0.2em] uppercase font-bold transition-colors ${i === 0 ? 'text-driver-1' : 'text-driver-2'}`}>{label}</label>
                 <div className="relative flex items-center bg-black border-b border-white/10 hover:border-white/30 transition-colors py-1">
                   <select value={i === 0 ? store.driver1 : store.driver2} onChange={e => store.updateParams(i === 0 ? { driver1: e.target.value } : { driver2: e.target.value })} className="bg-black text-white text-sm w-full p-1 appearance-none border-none outline-none focus:ring-0 cursor-pointer">
                     {Object.entries(DRIVER_MAP).map(([abbr, full]) => <option key={abbr} value={abbr} className="bg-black text-white">{full}</option>)}
@@ -591,6 +611,10 @@ function App() {
             <div className="text-gray-600 font-light flex items-center justify-center tracking-widest text-xs uppercase min-h-[400px]">No Data Available</div>
           ) : (
             <div className="flex flex-col gap-6 w-full">
+              <div className="chart-legend flex flex-wrap items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-gray-400">
+                <span className="flex items-center gap-2"><span className="legend-dot bg-driver-1 w-2 h-2 rounded-full"></span><span className="driver1-name-display text-driver-1">{store.data1.Driver}</span></span>
+                <span className="flex items-center gap-2"><span className="legend-dot bg-driver-2 w-2 h-2 rounded-full"></span><span className="driver2-name-display text-driver-2">{store.data2?.Driver || DRIVER_MAP[store.driver2]}</span></span>
+              </div>
               <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><TelemetryChart title="Speed (km/h)" metric="Speed" /></div>
               <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><DeltaChart /></div>
               <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><TelemetryChart title="Engine (RPM)" metric="RPM" /></div>
