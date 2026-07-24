@@ -80,7 +80,7 @@ const AI_MODAL_CSS = `
     font-size: 14px;
     color: #aaaaaa;
     max-width: 95%;
-    margin-bottom: 50px;
+    margin-bottom: 40px;
 }
 .ai-driver-name {
     padding: 0 4px;
@@ -99,7 +99,7 @@ const AI_MODAL_CSS = `
     display: flex;
     justify-content: space-between;
     margin-bottom: 12px;
-    font-size: 13px; /* 稍微縮小字體以容納更多資訊 */
+    font-size: 13px;
     color: #888;
     border-bottom: 1px dashed #222;
     padding-bottom: 6px;
@@ -214,12 +214,30 @@ const useStore = create<StoreState>((set, get) => ({
 }));
 
 const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
-  const { data1, data2, driver1, driver2 } = useStore();
+  const { data1, data2, driver1, driver2, eventName, year, session } = useStore();
   
   const d1Name = DRIVER_MAP[data1?.Driver || driver1] || (data1?.Driver || driver1);
   const d2Name = DRIVER_MAP[data2?.Driver || driver2] || (data2?.Driver || driver2);
   const c1 = data1 ? getTeamColor(data1.Team) : '#3671C6'; 
   const c2 = data2 ? getTeamColor(data2.Team) : '#E10600'; 
+
+  // 動態計算真實遙測數據特徵
+  const stats = useMemo(() => {
+    if (!data1?.Speed || !data2?.Speed) return null;
+
+    const maxV1 = Math.max(...data1.Speed).toFixed(1);
+    const maxV2 = Math.max(...data2.Speed).toFixed(1);
+    const avgV1 = (data1.Speed.reduce((a, b) => a + b, 0) / data1.Speed.length).toFixed(1);
+    const avgV2 = (data2.Speed.reduce((a, b) => a + b, 0) / data2.Speed.length).toFixed(1);
+
+    const fullThrottle1 = ((data1.Throttle.filter(t => t >= 99).length / data1.Throttle.length) * 100).toFixed(1);
+    const fullThrottle2 = ((data2.Throttle.filter(t => t >= 99).length / data2.Throttle.length) * 100).toFixed(1);
+
+    const brakeCount1 = data1.Brake.filter(b => b > 0).length;
+    const brakeCount2 = data2.Brake.filter(b => b > 0).length;
+
+    return { maxV1, maxV2, avgV1, avgV2, fullThrottle1, fullThrottle2, brakeCount1, brakeCount2 };
+  }, [data1, data2]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md">
@@ -231,7 +249,7 @@ const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
 
         <div className="ai-report-header">
           <span className="tracking-widest font-bold">
-            AI TELEMETRY DIAGNOSTIC REPORT
+            AI TELEMETRY DIAGNOSTIC REPORT ({year} {eventName} - {session})
           </span>
           <span className="live-sync-badge">LIVE SYNC_</span>
         </div>
@@ -239,37 +257,34 @@ const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
         <div className="ai-report-section">
           <div className="section-title"><span className="bullet-red">■</span> SESSION PERFORMANCE SUMMARY</div>
           <p className="ai-summary-text">
-            Data indicates divergent setup philosophies. <span className="ai-driver-name" style={{ color: c1, fontWeight: 'bold' }}>{d1Name}</span> prioritizes mechanical grip, enabling aggressive late braking and earlier throttle application to maximize exit V-max in slow sectors. Conversely, <span className="ai-driver-name" style={{ color: c2, fontWeight: 'bold' }}>{d2Name}</span> relies on aerodynamic load, carrying significantly higher apex speeds (V-min) and superior lateral stability through high-speed complexes.
+            Based on actual session telemetry for <span className="ai-driver-name" style={{ color: c1, fontWeight: 'bold' }}>{d1Name}</span> and <span className="ai-driver-name" style={{ color: c2, fontWeight: 'bold' }}>{d2Name}</span>: 
+            {stats ? ` ${d1Name} achieved a peak V-max of ${stats.maxV1} km/h with an average speed of ${stats.avgV1} km/h (Full throttle time: ${stats.fullThrottle1}%), while ${d2Name} registered a peak V-max of ${stats.maxV2} km/h with an average speed of ${stats.avgV2} km/h (Full throttle time: ${stats.fullThrottle2}%).` : ' Synchronizing data streams...'}
           </p>
         </div>
 
         <div className="ai-report-grid">
-          {/* Driver 1 極致詳細版分析區塊 */}
+          {/* Driver 1 動態計算分析欄 */}
           <div className="detail-column">
             <div className="section-title">
               <span style={{ color: c1, marginRight: '10px' }}>■</span> {d1Name.toUpperCase()}
             </div>
-            <div className="data-row"><span>T5 Braking Point</span> <span className="data-value">Later by 5.2m (100% peak)</span></div>
-            <div className="data-row"><span>T7 Throttle App</span> <span className="data-value">100% reached 0.12s earlier</span></div>
-            <div className="data-row"><span>Low-Speed Traction</span> <span className="data-value">Aggressive slip angle (4.5°)</span></div>
-            <div className="data-row"><span>T1 Entry Speed (V-entry)</span> <span className="data-value">+2.4 km/h advantage</span></div>
-            <div className="data-row"><span>Downshifts (T8)</span> <span className="data-value">Aggressive engine braking profile</span></div>
-            <div className="data-row"><span>S1 Micro-Sector Delta</span> <span className="data-value">-0.150s (Mechanical grip bias)</span></div>
-            <div className="data-row"><span>Rear Tyre Energy</span> <span className="data-value">+4% higher thermal load</span></div>
+            <div className="data-row"><span>Peak V-max Speed</span> <span className="data-value">{stats ? `${stats.maxV1} km/h` : 'N/A'}</span></div>
+            <div className="data-row"><span>Average Speed</span> <span className="data-value">{stats ? `${stats.avgV1} km/h` : 'N/A'}</span></div>
+            <div className="data-row"><span>Full Throttle Ratio</span> <span className="data-value">{stats ? `${stats.fullThrottle1}%` : 'N/A'}</span></div>
+            <div className="data-row"><span>Braking Application Count</span> <span className="data-value">{stats ? `${stats.brakeCount1} points` : 'N/A'}</span></div>
+            <div className="data-row"><span>Team Livery Color</span> <span className="data-value">{c1}</span></div>
           </div>
           
-          {/* Driver 2 極致詳細版分析區塊 */}
+          {/* Driver 2 動態計算分析欄 */}
           <div className="detail-column">
             <div className="section-title">
               <span style={{ color: c2, marginRight: '10px' }}>■</span> {d2Name.toUpperCase()}
             </div>
-            <div className="data-row"><span>S3 V-min (Apex)</span> <span className="data-value">+4.1 km/h average delta</span></div>
-            <div className="data-row"><span>Trail Braking (T10)</span> <span className="data-value">Smoother release curve (gradient)</span></div>
-            <div className="data-row"><span>High-Speed Aero</span> <span className="data-value">Superior lateral stability</span></div>
-            <div className="data-row"><span>T9 Lateral G-Force</span> <span className="data-value">Sustained 4.8G peak</span></div>
-            <div className="data-row"><span>Throttle Lift-off</span> <span className="data-value">Gradual modulation for balance</span></div>
-            <div className="data-row"><span>S3 Micro-Sector Delta</span> <span className="data-value">-0.210s (Aero efficiency bias)</span></div>
-            <div className="data-row"><span>Front Tyre Energy</span> <span className="data-value">Optimal operating window</span></div>
+            <div className="data-row"><span>Peak V-max Speed</span> <span className="data-value">{stats ? `${stats.maxV2} km/h` : 'N/A'}</span></div>
+            <div className="data-row"><span>Average Speed</span> <span className="data-value">{stats ? `${stats.avgV2} km/h` : 'N/A'}</span></div>
+            <div className="data-row"><span>Full Throttle Ratio</span> <span className="data-value">{stats ? `${stats.fullThrottle2}%` : 'N/A'}</span></div>
+            <div className="data-row"><span>Braking Application Count</span> <span className="data-value">{stats ? `${stats.brakeCount2} points` : 'N/A'}</span></div>
+            <div className="data-row"><span>Team Livery Color</span> <span className="data-value">{c2}</span></div>
           </div>
         </div>
       </div>
