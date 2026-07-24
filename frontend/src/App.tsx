@@ -482,8 +482,8 @@ function App() {
     <div className="min-h-screen lg:h-screen w-screen bg-[#000000] text-gray-200 p-4 lg:p-6 font-sans selection:bg-[#E10600] flex flex-col overflow-x-hidden">
       
       <header className="-mx-4 lg:-mx-6 -mt-4 lg:-mt-6 mb-6 flex flex-col bg-[#15151e] border-t-[4px] border-[#e10600] shadow-xl shrink-0">
-        <div className="flex items-center justify-between px-4 lg:px-10 py-4 border-b border-white/10 overflow-x-auto whitespace-nowrap custom-scrollbar">
-          <div className="flex items-center gap-6 lg:gap-12 pr-6">
+        <div className="flex items-center justify-between gap-8 px-4 lg:px-10 py-4 border-b border-white/10 overflow-x-auto whitespace-nowrap custom-scrollbar">
+          <div className="flex items-center gap-6 lg:gap-12 pr-6 shrink-0">
             <img src="https://upload.wikimedia.org/wikipedia/commons/3/33/F1.svg" alt="F1 Official Logo" className="h-5 lg:h-8 w-auto shrink-0" />
             <nav className="flex gap-5 text-[11px] lg:text-[12px] font-bold uppercase tracking-wider text-white">
               <a href="https://www.formula1.com/en/racing/2024.html" target="_blank" rel="noreferrer" className="hover:text-[#e10600] transition-colors">Schedule</a>
