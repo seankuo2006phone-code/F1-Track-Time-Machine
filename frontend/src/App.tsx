@@ -590,189 +590,137 @@ function App() {
     <div className="min-h-screen xl:h-screen w-screen overflow-x-hidden overflow-y-auto xl:overflow-hidden bg-[#000000] text-gray-200 p-4 lg:p-6 font-sans selection:bg-[#E10600] flex flex-col">
       {/* 核心修改 1：允許手機版無限滾動 (overflow-y-auto)，電腦版鎖定全螢幕 (xl:overflow-hidden) */}
       
+      {/* --- 區塊 1 開始：頂部導覽列 (替換原本的 <header> 到 </header>) --- */}
       <header className="-mx-4 lg:-mx-6 -mt-4 lg:-mt-6 mb-6 flex flex-col bg-[#15151e] border-t-[4px] border-[#e10600] shadow-xl shrink-0">
-        <div className="flex items-center justify-between px-6 lg:px-10 py-4 border-b border-white/10">
-          <div className="flex items-center gap-8 lg:gap-12">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/3/33/F1.svg" alt="F1 Official Logo" className="h-6 lg:h-8 w-auto" />
-            <nav className="hidden md:flex gap-6 text-[12px] font-bold uppercase tracking-wider text-white">
+        
+        {/* 修復點：移除 hidden，改為 overflow-x-auto 允許手機版橫向滑動，保證不消失且不破版 */}
+        <div className="flex items-center justify-between px-4 lg:px-10 py-4 border-b border-white/10 overflow-x-auto whitespace-nowrap custom-scrollbar">
+          <div className="flex items-center gap-6 lg:gap-12 pr-6">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/3/33/F1.svg" alt="F1 Official Logo" className="h-5 lg:h-8 w-auto shrink-0" />
+            <nav className="flex gap-5 text-[11px] lg:text-[12px] font-bold uppercase tracking-wider text-white">
               <a href="https://www.formula1.com/en/racing/2024.html" target="_blank" rel="noopener noreferrer" className="hover:text-[#e10600] transition-colors">Schedule</a>
               <a href="https://www.formula1.com/en/results.html/2024/races.html" target="_blank" rel="noopener noreferrer" className="hover:text-[#e10600] transition-colors">Results</a>
               <a href="https://www.formula1.com/en/results.html/2024/team.html" target="_blank" rel="noopener noreferrer" className="hover:text-[#e10600] transition-colors">Standings</a>
               <a href="https://www.formula1.com/en/drivers.html" target="_blank" rel="noopener noreferrer" className="hover:text-[#e10600] transition-colors">Drivers</a>
             </nav>
           </div>
-          
-          <div className="hidden md:flex items-center gap-4 text-[11px] font-bold uppercase tracking-wider">
+          <div className="flex items-center gap-3 text-[10px] lg:text-[11px] font-bold uppercase tracking-wider shrink-0">
             <a href="https://account.formula1.com/#/en/login" target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-white transition-colors">Sign In</a>
-            <a href="https://f1tv.formula1.com/" target="_blank" rel="noopener noreferrer" className="bg-[#e10600] text-white px-4 py-2 rounded hover:bg-red-700 transition-colors">Subscribe</a>
+            <a href="https://f1tv.formula1.com/" target="_blank" rel="noopener noreferrer" className="bg-[#e10600] text-white px-3 py-1.5 lg:px-4 lg:py-2 rounded hover:bg-red-700 transition-colors">Subscribe</a>
           </div>
         </div>
 
-        <div className="bg-[#000000] px-6 lg:px-10 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-[#000000] px-4 lg:px-10 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-4 lg:gap-6">
             <h1 className="text-lg lg:text-xl font-light tracking-[0.2em] text-white flex items-center">
-              TELEMETRY STUDIO
-              <span className="bg-[#e10600] text-white font-bold text-[9px] tracking-widest px-2 py-0.5 rounded ml-3">PRO v2</span>
+              TELEMETRY STUDIO<span className="bg-[#e10600] text-white font-bold text-[9px] tracking-widest px-2 py-0.5 rounded ml-3">PRO v2</span>
             </h1>
-            <button
-              onClick={() => setIsAIModalOpen(true)}
-              className="flex items-center gap-2 bg-black text-white border border-white/10 hover:border-white/30 px-3 py-1.5 rounded-none font-mono text-xs tracking-widest transition-all duration-300 group"
-            >
+            <button onClick={() => setIsAIModalOpen(true)} className="flex items-center gap-2 bg-black text-white border border-white/10 hover:border-white/30 px-3 py-1.5 rounded-none font-mono text-xs tracking-widest transition-all duration-300 group">
               <SparklesIcon className="w-4 h-4 text-gray-400 group-hover:text-white" />
               <span>AI TELEMETRY ANALYSIS</span>
             </button>
           </div>
-
-            {(() => {
-              let aiData = null;
-              if (cursorDist !== null && data1 && data2) {
-                const idx = data1.Distance.findIndex(d => d >= cursorDist);
-                if (idx !== -1) {
-                  const speed1 = Number(data1.Speed[idx]).toFixed(0);
-                  const thr1 = Number(data1.Throttle[idx]).toFixed(0);
-                  const brk1 = data1.Brake[idx];
-                  const speed2 = Number(data2.Speed[idx]).toFixed(0);
-                  const thr2 = Number(data2.Throttle[idx]).toFixed(0);
-                  const brk2 = data2.Brake[idx];
-                  const speedDiff = (Number(speed1) - Number(speed2)).toFixed(0);
-                  const sign = Number(speed1) > Number(speed2) ? '+' : '';
-
-                  let insightStr = '';
-                  if (brk1 > 0 && brk2 === 0) insightStr = `🛑 ${data2.Driver} Braking Later!`;
-                  else if (brk1 === 0 && brk2 > 0) insightStr = `🛑 ${data1.Driver} Braking Later!`;
-                  else if (Number(thr1) >= 99 && Number(thr2) < 99) insightStr = `🟢 ${data1.Driver} Earlier Throttle!`;
-                  else if (Number(thr1) < 99 && Number(thr2) >= 99) insightStr = `🟢 ${data2.Driver} Earlier Throttle!`;
-                  else if (Math.abs(Number(speed1) - Number(speed2)) > 3) insightStr = `🚀 ${Number(speed1) > Number(speed2) ? data1.Driver : data2.Driver} Momentum Advantage`;
-                  else insightStr = `⚖️ Matching Pace`;
-
-                  aiData = {
-                    d1Name: data1.Driver,
-                    d1Color: getTeamColor(data1.Team),
-                    s1: speed1,
-                    t1: thr1,
-                    d2Name: data2.Driver,
-                    d2Color: getTeamColor(data2.Team),
-                    s2: speed2,
-                    t2: thr2,
-                    delta: `${sign}${speedDiff} km/h`,
-                    insight: insightStr,
-                    dist: cursorDist.toFixed(0)
-                  };
-                }
+          {(() => {
+            let aiData = null;
+            if (store.cursorDist !== null && store.data1 && store.data2) {
+              const idx = store.data1.Distance.findIndex(d => d >= store.cursorDist);
+              if (idx !== -1) {
+                const s1 = Number(store.data1.Speed[idx]).toFixed(0); const t1 = Number(store.data1.Throttle[idx]).toFixed(0);
+                const s2 = Number(store.data2.Speed[idx]).toFixed(0); const t2 = Number(store.data2.Throttle[idx]).toFixed(0);
+                const brk1 = store.data1.Brake[idx]; const brk2 = store.data2.Brake[idx];
+                const diff = (Number(s1) - Number(s2)).toFixed(0); const sign = Number(s1) > Number(s2) ? '+' : '';
+                let insight = `⚖️ Matching Pace`;
+                if (brk1 > 0 && brk2 === 0) insight = `🛑 ${store.data2.Driver} Braking Later!`;
+                else if (brk1 === 0 && brk2 > 0) insight = `🛑 ${store.data1.Driver} Braking Later!`;
+                else if (Number(t1) >= 99 && Number(t2) < 99) insight = `🟢 ${store.data1.Driver} Earlier Throttle!`;
+                else if (Number(t1) < 99 && Number(t2) >= 99) insight = `🟢 ${store.data2.Driver} Earlier Throttle!`;
+                else if (Math.abs(Number(s1) - Number(s2)) > 3) insight = `🚀 ${Number(s1) > Number(s2) ? store.data1.Driver : store.data2.Driver} Momentum Advantage`;
+                aiData = { d1: store.data1.Driver, c1: getTeamColor(store.data1.Team), s1, t1, d2: store.data2.Driver, c2: getTeamColor(store.data2.Team), s2, t2, delta: `${sign}${diff} km/h`, insight, dist: store.cursorDist.toFixed(0) };
               }
-
-              return aiData ? (
-                <div className="hidden lg:flex items-center gap-6 bg-[#15151e]/80 border border-white/10 px-4 py-1 rounded font-mono text-[10px]">
-                  <span className="text-gray-500">DIST: {aiData.dist}m</span>
-                  <span style={{ color: aiData.d1Color }} className="font-bold">{aiData.d1Name}: {aiData.s1}km/h (Thr: {aiData.t1}%)</span>
-                  <span style={{ color: aiData.d2Color }} className="font-bold">{aiData.d2Name}: {aiData.s2}km/h (Thr: {aiData.t2}%)</span>
-                  <span className="text-gray-300">Δ: <strong className="text-white">{aiData.delta}</strong></span>
-                  <span className="text-[#e10600] font-sans font-medium">{aiData.insight}</span>
-                </div>
-              ) : (
-                <div className="hidden lg:block text-gray-600 font-mono text-[10px]">
-                  [ Hover over telemetry charts for live AI insights ]
-                </div>
-              );
-            })()}
-          </div>
+            }
+            return aiData ? (
+              <div className="hidden lg:flex items-center gap-6 bg-[#15151e]/80 border border-white/10 px-4 py-1 rounded font-mono text-[10px]">
+                <span className="text-gray-500">DIST: {aiData.dist}m</span>
+                <span style={{ color: aiData.c1 }} className="font-bold">{aiData.d1}: {aiData.s1}km/h (Thr: {aiData.t1}%)</span>
+                <span style={{ color: aiData.c2 }} className="font-bold">{aiData.d2}: {aiData.s2}km/h (Thr: {aiData.t2}%)</span>
+                <span className="text-gray-300">Δ: <strong className="text-white">{aiData.delta}</strong></span>
+                <span className="text-[#e10600] font-sans font-medium">{aiData.insight}</span>
+              </div>
+            ) : (<div className="hidden lg:block text-gray-600 font-mono text-[10px]">[ Hover over telemetry charts for live AI insights ]</div>);
+          })()}
+        </div>
       </header>
+      {/* --- 區塊 1 結束 --- */}
 
       {isAIModalOpen && <AIAnalysisModal onClose={() => setIsAIModalOpen(false)} />}
 
-      {/* 核心修改 2：手機版採用 flex-col 垂直堆疊，電腦版採用 xl:grid 三欄佈局 */}
-      <div className="flex flex-col xl:grid xl:grid-cols-12 gap-8 flex-1 xl:min-h-0 w-full mt-2 xl:mt-0">
+      {/* --- 區塊 2 開始：主內容版面 (替換原本的 <div className="flex flex-col lg:grid..."> 到結尾) --- */}
+      {/* 大螢幕鎖定高度 (lg:min-h-0 lg:overflow-hidden)，手機版則讓外層容器往下長 */}
+      <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 flex-1 w-full lg:min-h-0 lg:overflow-hidden mt-2 lg:mt-0 pb-6 lg:pb-0">
         
-        {/* 區塊 ①：側邊選單 (已改為無框、純黑、極簡底線風格) */}
-        <aside className="w-full xl:col-span-3 flex flex-col space-y-6 xl:h-full xl:overflow-y-auto pr-0 xl:pr-4 pb-4 xl:pb-10 custom-scrollbar shrink-0">
-          <div className="flex flex-col gap-1">
-            <label className="text-[10px] text-gray-500 tracking-[0.2em] uppercase font-medium">Year</label>
-            <div className="relative flex items-center bg-black border-b border-white/10 hover:border-white/30 transition-colors py-1">
-              <select value={store.year} onChange={e => {
-                  const newYear = e.target.value;
-                  const newEventsObj = store.menuOptions?.[newYear] || FALLBACK_OPTIONS[newYear as keyof typeof FALLBACK_OPTIONS] || {};
-                  const firstEvent = Object.keys(newEventsObj)[0] || "Bahrain Grand Prix";
-                  const firstSession = newEventsObj[firstEvent]?.[0] || "Q";
-                  store.updateParams({ year: newYear, eventName: firstEvent, session: firstSession });
-                }} className="bg-black text-white text-sm w-full p-1 appearance-none border-none outline-none focus:ring-0 cursor-pointer shadow-none">
-                {availableYears.map(y => <option key={y} value={y} className="bg-black text-white">{y}</option>)}
-              </select>
-              <div className="absolute right-0 pointer-events-none text-gray-500 text-[10px]">▼</div>
+        {/* 第 1 欄：選單 (電腦版左側獨立滾動) */}
+        <aside className="w-full lg:col-span-3 flex flex-col space-y-6 lg:h-full lg:overflow-y-auto pr-0 lg:pr-4 lg:pb-10 custom-scrollbar shrink-0">
+          {["Year", "Grand Prix", "Session"].map((label, i) => (
+            <div key={label} className="flex flex-col gap-1">
+              <label className="text-[10px] text-gray-500 tracking-[0.2em] uppercase font-medium">{label}</label>
+              {/* 純黑無邊框、僅有細底線的設計 */}
+              <div className="relative flex items-center bg-black border-b border-white/10 hover:border-white/30 transition-colors py-1">
+                <select 
+                  value={i === 0 ? store.year : i === 1 ? store.eventName : store.session} 
+                  onChange={e => {
+                    const val = e.target.value;
+                    if (i === 0) {
+                      const newEventsObj = store.menuOptions?.[val] || FALLBACK_OPTIONS[val] || {};
+                      store.updateParams({ year: val, eventName: Object.keys(newEventsObj)[0] || "Bahrain Grand Prix", session: newEventsObj[Object.keys(newEventsObj)[0]]?.[0] || "Q" });
+                    } else if (i === 1) {
+                      const currentEventsObj = store.menuOptions?.[store.year] || FALLBACK_OPTIONS[store.year] || {};
+                      store.updateParams({ eventName: val, session: currentEventsObj[val]?.[0] || "Q" });
+                    } else store.updateParams({ session: val });
+                  }} 
+                  className="bg-black text-white text-sm w-full p-1 appearance-none border-none outline-none focus:ring-0 cursor-pointer"
+                >
+                  {(i === 0 ? availableYears : i === 1 ? availableEvents : availableSessions).map(opt => <option key={opt} value={opt} className="bg-black text-white">{i === 2 ? SESSION_MAP[opt] || opt : opt}</option>)}
+                </select>
+                <div className="absolute right-0 pointer-events-none text-gray-500 text-[10px]">▼</div>
+              </div>
             </div>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="text-[10px] text-gray-500 tracking-[0.2em] uppercase font-medium">Grand Prix</label>
-            <div className="relative flex items-center bg-black border-b border-white/10 hover:border-white/30 transition-colors py-1">
-              <select value={store.eventName} onChange={e => {
-                  const newEvent = e.target.value;
-                  const currentEventsObj = store.menuOptions?.[store.year] || FALLBACK_OPTIONS[store.year as keyof typeof FALLBACK_OPTIONS] || {};
-                  const firstSession = currentEventsObj[newEvent]?.[0] || "Q";
-                  store.updateParams({ eventName: newEvent, session: firstSession });
-                }} className="bg-black text-white text-sm w-full p-1 appearance-none border-none outline-none focus:ring-0 cursor-pointer shadow-none truncate">
-                {availableEvents.map(e => <option key={e} value={e} className="bg-black text-white">{e}</option>)}
-              </select>
-              <div className="absolute right-0 pointer-events-none text-gray-500 text-[10px]">▼</div>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="text-[10px] text-gray-500 tracking-[0.2em] uppercase font-medium">Session</label>
-            <div className="relative flex items-center bg-black border-b border-white/10 hover:border-white/30 transition-colors py-1">
-              <select value={store.session} onChange={e => store.updateParams({ session: e.target.value })} className="bg-black text-white text-sm w-full p-1 appearance-none border-none outline-none focus:ring-0 cursor-pointer shadow-none">
-                {availableSessions.map(s => <option key={s} value={s} className="bg-black text-white">{SESSION_MAP[s] || s}</option>)}
-              </select>
-              <div className="absolute right-0 pointer-events-none text-gray-500 text-[10px]">▼</div>
-            </div>
-          </div>
+          ))}
 
           <div className="flex flex-col gap-4 pt-4 border-t border-white/10">
-            <div className="flex flex-col gap-1">
-              <label className="text-[10px] tracking-[0.2em] uppercase font-bold transition-colors duration-300" style={{ color: color1 }}>DRIVER 1</label>
-              <div className="relative flex items-center bg-black border-b border-white/10 hover:border-white/30 transition-colors py-1">
-                <select value={store.driver1} onChange={e => store.updateParams({ driver1: e.target.value })} className="bg-black text-white text-sm w-full p-1 appearance-none border-none outline-none focus:ring-0 cursor-pointer shadow-none">
-                  {Object.entries(DRIVER_MAP).map(([abbr, full]) => <option key={abbr} value={abbr} className="bg-black text-white">{full}</option>)}
-                </select>
-                <div className="absolute right-0 pointer-events-none text-gray-500 text-[10px]">▼</div>
+            {["DRIVER 1", "DRIVER 2"].map((label, i) => (
+              <div key={label} className="flex flex-col gap-1">
+                <label className="text-[10px] tracking-[0.2em] uppercase font-bold transition-colors" style={{ color: i === 0 ? color1 : color2 }}>{label}</label>
+                <div className="relative flex items-center bg-black border-b border-white/10 hover:border-white/30 transition-colors py-1">
+                  <select value={i === 0 ? store.driver1 : store.driver2} onChange={e => store.updateParams(i === 0 ? { driver1: e.target.value } : { driver2: e.target.value })} className="bg-black text-white text-sm w-full p-1 appearance-none border-none outline-none focus:ring-0 cursor-pointer">
+                    {Object.entries(DRIVER_MAP).map(([abbr, full]) => <option key={abbr} value={abbr} className="bg-black text-white">{full}</option>)}
+                  </select>
+                  <div className="absolute right-0 pointer-events-none text-gray-500 text-[10px]">▼</div>
+                </div>
               </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className="text-[10px] tracking-[0.2em] uppercase font-bold transition-colors duration-300" style={{ color: color2 }}>DRIVER 2</label>
-              <div className="relative flex items-center bg-black border-b border-white/10 hover:border-white/30 transition-colors py-1">
-                <select value={store.driver2} onChange={e => store.updateParams({ driver2: e.target.value })} className="bg-black text-white text-sm w-full p-1 appearance-none border-none outline-none focus:ring-0 cursor-pointer shadow-none">
-                  {Object.entries(DRIVER_MAP).map(([abbr, full]) => <option key={abbr} value={abbr} className="bg-black text-white">{full}</option>)}
-                </select>
-                <div className="absolute right-0 pointer-events-none text-gray-500 text-[10px]">▼</div>
-              </div>
-            </div>
+            ))}
           </div>
         </aside>
 
-        {/* 區塊 ②：圖表區 (每個圖表加入 h-[250px] shrink-0 強制保護不被擠壓) */}
-        <main className="w-full xl:col-span-5 flex flex-col gap-6 xl:h-full xl:overflow-y-auto pr-0 xl:pr-4 pb-6 xl:pb-20 custom-scrollbar shrink-0">
+        {/* 第 2 欄：圖表區 (電腦版中間獨立滾動) */}
+        <main className="w-full lg:col-span-5 flex flex-col gap-6 lg:h-full lg:overflow-y-auto pr-0 lg:pr-4 pb-6 lg:pb-20 custom-scrollbar shrink-0">
           {store.loading ? (
-             <div className="flex items-center justify-center min-h-[400px]">
-               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white/20"></div>
-             </div>
+             <div className="flex items-center justify-center min-h-[400px]"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white/20"></div></div>
           ) : (!store.data1) ? (
-            <div className="text-gray-600 font-light flex items-center justify-center tracking-widest text-xs uppercase min-h-[400px]">
-              No Data Available
-            </div>
+            <div className="text-gray-600 font-light flex items-center justify-center tracking-widest text-xs uppercase min-h-[400px]">No Data Available</div>
           ) : (
             <div className="flex flex-col gap-6 w-full">
-              <div className="h-[250px] shrink-0 w-full"><TelemetryChart title="Speed (km/h)" metric="Speed" /></div>
-              <div className="h-[250px] shrink-0 w-full"><DeltaChart /></div>
-              <div className="h-[250px] shrink-0 w-full"><TelemetryChart title="Engine (RPM)" metric="RPM" /></div>
-              <div className="h-[250px] shrink-0 w-full"><TelemetryChart title="Throttle (%)" metric="Throttle" yRange={[-5, 105]} /></div>
-              <div className="h-[250px] shrink-0 w-full"><TelemetryChart title="Brake" metric="Brake" yRange={[-0.1, 1.1]} isBrake={true} /></div>
-              <div className="h-[250px] shrink-0 w-full"><TelemetryChart title="DRS Status" metric="DRS" yRange={[-1, 15]} /></div>
+              <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><TelemetryChart title="Speed (km/h)" metric="Speed" /></div>
+              <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><DeltaChart /></div>
+              <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><TelemetryChart title="Engine (RPM)" metric="RPM" /></div>
+              <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><TelemetryChart title="Throttle (%)" metric="Throttle" yRange={[-5, 105]} /></div>
+              <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><TelemetryChart title="Brake" metric="Brake" yRange={[-0.1, 1.1]} isBrake={true} /></div>
+              <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><TelemetryChart title="DRS Status" metric="DRS" yRange={[-1, 15]} /></div>
             </div>
           )}
         </main>
 
-        {/* 區塊 ③：賽道地圖 (放在最下方，確保足夠的空間呈現) */}
-        <div className="w-full xl:col-span-4 min-h-[400px] xl:min-h-0 xl:h-full relative pb-12 xl:pb-0 shrink-0 flex items-center justify-center">
+        {/* 第 3 欄：賽道地圖 (電腦版右側獨立滾動，手機版墊底) */}
+        <div className="w-full lg:col-span-4 min-h-[400px] lg:h-full lg:overflow-y-auto relative pb-12 lg:pb-0 shrink-0 flex items-center justify-center">
           <TrackMap />
         </div>
 
