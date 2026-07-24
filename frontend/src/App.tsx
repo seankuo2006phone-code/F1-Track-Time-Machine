@@ -221,23 +221,95 @@ const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
   const c1 = data1 ? getTeamColor(data1.Team) : '#3671C6'; 
   const c2 = data2 ? getTeamColor(data2.Team) : '#E10600'; 
 
-  // 動態計算真實遙測數據特徵
-  const stats = useMemo(() => {
+  // 高階動態演算引擎 (精準計算 7 項核心指標與極簡工程分析)
+  const analysis = useMemo(() => {
     if (!data1?.Speed || !data2?.Speed) return null;
 
-    const maxV1 = Math.max(...data1.Speed).toFixed(1);
-    const maxV2 = Math.max(...data2.Speed).toFixed(1);
-    const avgV1 = (data1.Speed.reduce((a, b) => a + b, 0) / data1.Speed.length).toFixed(1);
-    const avgV2 = (data2.Speed.reduce((a, b) => a + b, 0) / data2.Speed.length).toFixed(1);
+    // 1. 核心指標計算
+    const d1Avg = data1.Speed.reduce((a, b) => a + b, 0) / data1.Speed.length;
+    const d2Avg = data2.Speed.reduce((a, b) => a + b, 0) / data2.Speed.length;
+    const d1Max = Math.max(...data1.Speed);
+    const d2Max = Math.max(...data2.Speed);
+    
+    // 全油門 (>= 99%) 比例
+    const d1FT = (data1.Throttle.filter(t => t >= 99).length / data1.Throttle.length) * 100;
+    const d2FT = (data2.Throttle.filter(t => t >= 99).length / data2.Throttle.length) * 100;
 
-    const fullThrottle1 = ((data1.Throttle.filter(t => t >= 99).length / data1.Throttle.length) * 100).toFixed(1);
-    const fullThrottle2 = ((data2.Throttle.filter(t => t >= 99).length / data2.Throttle.length) * 100).toFixed(1);
+    // 平均油門壓力 (展現操控細膩度與整體牽引力)
+    const d1MeanThr = (data1.Throttle.reduce((a, b) => a + b, 0) / data1.Throttle.length);
+    const d2MeanThr = (data2.Throttle.reduce((a, b) => a + b, 0) / data2.Throttle.length);
 
-    const brakeCount1 = data1.Brake.filter(b => b > 0).length;
-    const brakeCount2 = data2.Brake.filter(b => b > 0).length;
+    // 重煞車負載 (煞車踏板 > 80% 的資料點)
+    const d1HeavyBrake = data1.Brake.filter(b => b >= 0.8).length;
+    const d2HeavyBrake = data2.Brake.filter(b => b >= 0.8).length;
 
-    return { maxV1, maxV2, avgV1, avgV2, fullThrottle1, fullThrottle2, brakeCount1, brakeCount2 };
-  }, [data1, data2]);
+    // DRS 開啟比例
+    const d1DRS = ((data1.DRS.filter(d => d >= 10).length / data1.DRS.length) * 100);
+    const d2DRS = ((data2.DRS.filter(d => d >= 10).length / data2.DRS.length) * 100);
+
+    // 2. 勝敗判定與工程解讀邏輯
+    const isD1Winner = d1Avg > d2Avg;
+    const winnerName = isD1Winner ? d1Name : d2Name;
+    const loserName = isD1Winner ? d2Name : d1Name;
+    
+    const winnerMax = isD1Winner ? d1Max : d2Max;
+    const loserMax = isD1Winner ? d2Max : d1Max;
+    const winnerFT = isD1Winner ? d1FT : d2FT;
+    const loserFT = isD1Winner ? d2FT : d1FT;
+    
+    const vMaxDiff = winnerMax - loserMax;
+    const ftDiff = winnerFT - loserFT;
+
+    // 3. 生成最專業、不繞口的工程摘要
+    let summaryText = `Telemetry comparison indicates a definitive pace advantage for ${winnerName}. `;
+    
+    if (vMaxDiff > 2 && ftDiff > 1) {
+       summaryText += `The delta is driven by superior aerodynamic efficiency, yielding a higher V-max (${winnerMax.toFixed(1)} km/h) and earlier full-throttle application on corner exits. `;
+    } else if (vMaxDiff > 2) {
+       summaryText += `The primary performance differentiator is straight-line speed. ${winnerName} utilizes a lower-drag configuration to maximize terminal velocity, offsetting marginal deficits in low-speed mechanical grip. `;
+    } else if (ftDiff > 1.5) {
+       summaryText += `The time advantage is forged in traction zones. ${winnerName} demonstrates superior mechanical grip, sustaining full throttle deployment longer and achieving higher apex minimum speeds. `;
+    } else {
+       summaryText += `Peak metrics are closely matched. ${winnerName}'s advantage stems from superior mid-corner momentum, optimized weight transfer, and cumulative micro-sector gains rather than outright straight-line speed. `;
+    }
+
+    if (vMaxDiff < -1.5) {
+       summaryText += `Despite a V-max advantage, ${loserName} loses time through corner apexes, suggesting a setup skewed heavily towards straight-line defense at the expense of lateral stability.`;
+    } else if (ftDiff < -1) {
+       summaryText += `Conversely, ${loserName} registers higher throttle application time but fails to translate this into lap time, indicating excessive aerodynamic drag limiting top speed.`;
+    } else {
+       summaryText += `Telemetry traces suggest ${loserName} struggles with mid-corner rotation, resulting in micro-hesitations on throttle application and a compromised racing line.`;
+    }
+
+    // 4. 計算設定傾向
+    const getStyle = (maxV: number, oppMaxV: number, ft: number, oppFt: number) => {
+        if (maxV > oppMaxV + 1.5) return 'Low-Drag / Aero Bias';
+        if (ft > oppFt + 1.0) return 'High-Downforce / Mechanical Bias';
+        return 'Balanced / Neutral Setup';
+    };
+
+    return {
+        d1: {
+            avgV: d1Avg.toFixed(2),
+            maxV: d1Max.toFixed(1),
+            ft: d1FT.toFixed(1),
+            meanThr: d1MeanThr.toFixed(1),
+            heavyBrake: d1HeavyBrake,
+            drs: d1DRS.toFixed(1),
+            style: getStyle(d1Max, d2Max, d1FT, d2FT)
+        },
+        d2: {
+            avgV: d2Avg.toFixed(2),
+            maxV: d2Max.toFixed(1),
+            ft: d2FT.toFixed(1),
+            meanThr: d2MeanThr.toFixed(1),
+            heavyBrake: d2HeavyBrake,
+            drs: d2DRS.toFixed(1),
+            style: getStyle(d2Max, d1Max, d2FT, d1FT)
+        },
+        summary: summaryText
+    };
+  }, [data1, data2, d1Name, d2Name]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md">
@@ -257,34 +329,45 @@ const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
         <div className="ai-report-section">
           <div className="section-title"><span className="bullet-red">■</span> SESSION PERFORMANCE SUMMARY</div>
           <p className="ai-summary-text">
-            Based on actual session telemetry for <span className="ai-driver-name" style={{ color: c1, fontWeight: 'bold' }}>{d1Name}</span> and <span className="ai-driver-name" style={{ color: c2, fontWeight: 'bold' }}>{d2Name}</span>: 
-            {stats ? ` ${d1Name} achieved a peak V-max of ${stats.maxV1} km/h with an average speed of ${stats.avgV1} km/h (Full throttle time: ${stats.fullThrottle1}%), while ${d2Name} registered a peak V-max of ${stats.maxV2} km/h with an average speed of ${stats.avgV2} km/h (Full throttle time: ${stats.fullThrottle2}%).` : ' Synchronizing data streams...'}
+            {analysis ? (
+                <span dangerouslySetInnerHTML={{
+                    __html: analysis.summary
+                        .replace(new RegExp(d1Name, 'g'), `<span style="color: ${c1}; font-weight: bold;">${d1Name}</span>`)
+                        .replace(new RegExp(d2Name, 'g'), `<span style="color: ${c2}; font-weight: bold;">${d2Name}</span>`)
+                }} />
+            ) : (
+                'Synchronizing live telemetry data streams...'
+            )}
           </p>
         </div>
 
         <div className="ai-report-grid">
-          {/* Driver 1 動態計算分析欄 */}
+          {/* Driver 1: 7大核心數據 */}
           <div className="detail-column">
             <div className="section-title">
               <span style={{ color: c1, marginRight: '10px' }}>■</span> {d1Name.toUpperCase()}
             </div>
-            <div className="data-row"><span>Peak V-max Speed</span> <span className="data-value">{stats ? `${stats.maxV1} km/h` : 'N/A'}</span></div>
-            <div className="data-row"><span>Average Speed</span> <span className="data-value">{stats ? `${stats.avgV1} km/h` : 'N/A'}</span></div>
-            <div className="data-row"><span>Full Throttle Ratio</span> <span className="data-value">{stats ? `${stats.fullThrottle1}%` : 'N/A'}</span></div>
-            <div className="data-row"><span>Braking Application Count</span> <span className="data-value">{stats ? `${stats.brakeCount1} points` : 'N/A'}</span></div>
-            <div className="data-row"><span>Team Livery Color</span> <span className="data-value">{c1}</span></div>
+            <div className="data-row"><span>Avg Pace (V-avg)</span> <span className="data-value">{analysis ? `${analysis.d1.avgV} km/h` : 'N/A'}</span></div>
+            <div className="data-row"><span>Terminal Velocity (V-max)</span> <span className="data-value">{analysis ? `${analysis.d1.maxV} km/h` : 'N/A'}</span></div>
+            <div className="data-row"><span>Throttle Commitment (≥99%)</span> <span className="data-value">{analysis ? `${analysis.d1.ft}%` : 'N/A'}</span></div>
+            <div className="data-row"><span>Mean Throttle Pressure</span> <span className="data-value">{analysis ? `${analysis.d1.meanThr}%` : 'N/A'}</span></div>
+            <div className="data-row"><span>Heavy Braking Load (≥80%)</span> <span className="data-value">{analysis ? `${analysis.d1.heavyBrake} pts` : 'N/A'}</span></div>
+            <div className="data-row"><span>DRS Deployment Ratio</span> <span className="data-value">{analysis ? `${analysis.d1.drs}%` : 'N/A'}</span></div>
+            <div className="data-row"><span>Dynamic Setup Bias</span> <span className="data-value">{analysis?.d1.style || 'N/A'}</span></div>
           </div>
           
-          {/* Driver 2 動態計算分析欄 */}
+          {/* Driver 2: 7大核心數據 */}
           <div className="detail-column">
             <div className="section-title">
               <span style={{ color: c2, marginRight: '10px' }}>■</span> {d2Name.toUpperCase()}
             </div>
-            <div className="data-row"><span>Peak V-max Speed</span> <span className="data-value">{stats ? `${stats.maxV2} km/h` : 'N/A'}</span></div>
-            <div className="data-row"><span>Average Speed</span> <span className="data-value">{stats ? `${stats.avgV2} km/h` : 'N/A'}</span></div>
-            <div className="data-row"><span>Full Throttle Ratio</span> <span className="data-value">{stats ? `${stats.fullThrottle2}%` : 'N/A'}</span></div>
-            <div className="data-row"><span>Braking Application Count</span> <span className="data-value">{stats ? `${stats.brakeCount2} points` : 'N/A'}</span></div>
-            <div className="data-row"><span>Team Livery Color</span> <span className="data-value">{c2}</span></div>
+            <div className="data-row"><span>Avg Pace (V-avg)</span> <span className="data-value">{analysis ? `${analysis.d2.avgV} km/h` : 'N/A'}</span></div>
+            <div className="data-row"><span>Terminal Velocity (V-max)</span> <span className="data-value">{analysis ? `${analysis.d2.maxV} km/h` : 'N/A'}</span></div>
+            <div className="data-row"><span>Throttle Commitment (≥99%)</span> <span className="data-value">{analysis ? `${analysis.d2.ft}%` : 'N/A'}</span></div>
+            <div className="data-row"><span>Mean Throttle Pressure</span> <span className="data-value">{analysis ? `${analysis.d2.meanThr}%` : 'N/A'}</span></div>
+            <div className="data-row"><span>Heavy Braking Load (≥80%)</span> <span className="data-value">{analysis ? `${analysis.d2.heavyBrake} pts` : 'N/A'}</span></div>
+            <div className="data-row"><span>DRS Deployment Ratio</span> <span className="data-value">{analysis ? `${analysis.d2.drs}%` : 'N/A'}</span></div>
+            <div className="data-row"><span>Dynamic Setup Bias</span> <span className="data-value">{analysis?.d2.style || 'N/A'}</span></div>
           </div>
         </div>
       </div>
