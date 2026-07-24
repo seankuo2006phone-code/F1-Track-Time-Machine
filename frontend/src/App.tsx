@@ -221,33 +221,26 @@ const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
   const c1 = data1 ? getTeamColor(data1.Team) : '#3671C6'; 
   const c2 = data2 ? getTeamColor(data2.Team) : '#E10600'; 
 
-  // 高階動態演算引擎 (精準計算 7 項核心指標與極簡工程分析)
   const analysis = useMemo(() => {
     if (!data1?.Speed || !data2?.Speed) return null;
 
-    // 1. 核心指標計算
     const d1Avg = data1.Speed.reduce((a, b) => a + b, 0) / data1.Speed.length;
     const d2Avg = data2.Speed.reduce((a, b) => a + b, 0) / data2.Speed.length;
     const d1Max = Math.max(...data1.Speed);
     const d2Max = Math.max(...data2.Speed);
     
-    // 全油門 (>= 99%) 比例
     const d1FT = (data1.Throttle.filter(t => t >= 99).length / data1.Throttle.length) * 100;
     const d2FT = (data2.Throttle.filter(t => t >= 99).length / data2.Throttle.length) * 100;
 
-    // 平均油門壓力 (展現操控細膩度與整體牽引力)
     const d1MeanThr = (data1.Throttle.reduce((a, b) => a + b, 0) / data1.Throttle.length);
     const d2MeanThr = (data2.Throttle.reduce((a, b) => a + b, 0) / data2.Throttle.length);
 
-    // 重煞車負載 (煞車踏板 > 80% 的資料點)
     const d1HeavyBrake = data1.Brake.filter(b => b >= 0.8).length;
     const d2HeavyBrake = data2.Brake.filter(b => b >= 0.8).length;
 
-    // DRS 開啟比例
     const d1DRS = ((data1.DRS.filter(d => d >= 10).length / data1.DRS.length) * 100);
     const d2DRS = ((data2.DRS.filter(d => d >= 10).length / data2.DRS.length) * 100);
 
-    // 2. 勝敗判定與工程解讀邏輯
     const isD1Winner = d1Avg > d2Avg;
     const winnerName = isD1Winner ? d1Name : d2Name;
     const loserName = isD1Winner ? d2Name : d1Name;
@@ -260,7 +253,6 @@ const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
     const vMaxDiff = winnerMax - loserMax;
     const ftDiff = winnerFT - loserFT;
 
-    // 3. 生成最專業、不繞口的工程摘要
     let summaryText = `Telemetry comparison indicates a definitive pace advantage for ${winnerName}. `;
     
     if (vMaxDiff > 2 && ftDiff > 1) {
@@ -281,7 +273,6 @@ const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
        summaryText += `Telemetry traces suggest ${loserName} struggles with mid-corner rotation, resulting in micro-hesitations on throttle application and a compromised racing line.`;
     }
 
-    // 4. 計算設定傾向
     const getStyle = (maxV: number, oppMaxV: number, ft: number, oppFt: number) => {
         if (maxV > oppMaxV + 1.5) return 'Low-Drag / Aero Bias';
         if (ft > oppFt + 1.0) return 'High-Downforce / Mechanical Bias';
@@ -342,7 +333,6 @@ const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
         </div>
 
         <div className="ai-report-grid">
-          {/* Driver 1: 7大核心數據 */}
           <div className="detail-column">
             <div className="section-title">
               <span style={{ color: c1, marginRight: '10px' }}>■</span> {d1Name.toUpperCase()}
@@ -356,7 +346,6 @@ const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
             <div className="data-row"><span>Dynamic Setup Bias</span> <span className="data-value">{analysis?.d1.style || 'N/A'}</span></div>
           </div>
           
-          {/* Driver 2: 7大核心數據 */}
           <div className="detail-column">
             <div className="section-title">
               <span style={{ color: c2, marginRight: '10px' }}>■</span> {d2Name.toUpperCase()}
@@ -663,8 +652,15 @@ function App() {
   const color2 = store.data2 ? getTeamColor(store.data2.Team) : '#E10600';
 
   return (
-    <div className="min-h-screen lg:h-screen w-screen bg-[#000000] text-gray-200 p-4 lg:p-6 font-sans selection:bg-[#E10600] flex flex-col overflow-x-hidden" style={{ '--driver1-main-color': color1, '--driver2-main-color': color2 } as React.CSSProperties}>
+    <div className="min-h-screen w-screen bg-[#000000] text-gray-200 p-4 lg:p-6 font-sans selection:bg-[#E10600] flex flex-col overflow-x-hidden" style={{ '--driver1-main-color': color1, '--driver2-main-color': color2 } as React.CSSProperties}>
       <style>{`
+        /* 全域 CSS 縮放，達到完美 90% 視覺效果 */
+        html {
+          zoom: 0.9;
+          -moz-transform: scale(0.9);
+          -moz-transform-origin: top center;
+        }
+
         :root {
           --driver1-main-color: #ffffff;
           --driver2-main-color: #ffffff;
