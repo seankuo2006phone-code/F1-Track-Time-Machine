@@ -237,7 +237,6 @@ const DeltaChart = () => {
   
   const deltaData = useMemo(() => {
     if (!data1 || !data2 || !data1.Distance || !data1.Speed || !data2.Distance || !data2.Speed) return null;
-    
     const calcTimeArray = (dist: number[], speedKmh: number[]) => {
       if (!dist || !speedKmh || dist.length === 0) return new Float32Array(0);
       const time = new Float32Array(dist.length);
@@ -256,19 +255,11 @@ const DeltaChart = () => {
     if (t1.length === 0 || t2.length === 0) return null;
 
     const delta = new Float32Array(data1.Distance.length);
-
     let j = 0;
     for (let i = 0; i < data1.Distance.length; i++) {
       const targetD = data1.Distance[i];
-      
-      while (j < data2.Distance.length - 1 && data2.Distance[j+1] < targetD) {
-        j++;
-      }
-      
-      if (j >= data2.Distance.length - 1) {
-        delta[i] = delta[i-1] || 0;
-        continue;
-      }
+      while (j < data2.Distance.length - 1 && data2.Distance[j+1] < targetD) j++;
+      if (j >= data2.Distance.length - 1) { delta[i] = delta[i-1] || 0; continue; }
 
       const d0 = data2.Distance[j];
       const d1_t = data2.Distance[j+1];
@@ -276,10 +267,7 @@ const DeltaChart = () => {
       const time1_t = t2[j+1];
       
       let interpT2 = time0;
-      if (d1_t > d0) {
-        interpT2 = time0 + ((targetD - d0) / (d1_t - d0)) * (time1_t - time0);
-      }
-      
+      if (d1_t > d0) interpT2 = time0 + ((targetD - d0) / (d1_t - d0)) * (time1_t - time0);
       delta[i] = t1[i] - interpT2;
     }
     return Array.from(delta);
@@ -287,10 +275,7 @@ const DeltaChart = () => {
 
   if (!data1 || !data2 || !deltaData) return null;
 
-  let val1 = '-';
-  let distVal = '-';
-  let idx = -1;
-
+  let val1 = '-'; let distVal = '-'; let idx = -1;
   if (cursorDist !== null && data1.Distance) {
     idx = data1.Distance.findIndex(d => d >= cursorDist);
     if (idx !== -1) {
@@ -313,53 +298,68 @@ const DeltaChart = () => {
     let minDist = Math.abs(closest - targetDist);
     for (let i = 0; i < data1.Distance.length; i++) {
       const diff = Math.abs(data1.Distance[i] - targetDist);
-      if (diff < minDist) {
-        minDist = diff;
-        closest = data1.Distance[i];
-      }
+      if (diff < minDist) { minDist = diff; closest = data1.Distance[i]; }
     }
     setCursor(closest, ratio);
   };
 
-  const chartData: any[] = [
-    { 
-      x: data1.Distance, y: deltaData, type: 'scatter', mode: 'lines', fill: 'tozeroy',
-      line: { color: getTeamColor(data1.Team), width: 1.5 }, 
-      fillcolor: getTeamColor(data1.Team) + '33', 
-      hoverinfo: 'skip'
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!data1 || !data1.Distance || e.touches.length === 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const plotWidth = rect.width - 45;
+    const touchX = e.touches[0].clientX - rect.left - 35;
+    const ratio = Math.max(0, Math.min(1, touchX / plotWidth));
+    const maxDist = data1.Distance[data1.Distance.length - 1];
+    const targetDist = ratio * maxDist;
+
+    let closest = data1.Distance[0];
+    let minDist = Math.abs(closest - targetDist);
+    for (let i = 0; i < data1.Distance.length; i++) {
+      const diff = Math.abs(data1.Distance[i] - targetDist);
+      if (diff < minDist) { minDist = diff; closest = data1.Distance[i]; }
     }
-  ];
+    setCursor(closest, ratio);
+  };
+
+  const chartData: any[] = [{ 
+    x: data1.Distance, y: deltaData, type: 'scatter', mode: 'lines', fill: 'tozeroy',
+    line: { color: getTeamColor(data1.Team), width: 1.5 }, 
+    fillcolor: getTeamColor(data1.Team) + '33', hoverinfo: 'skip'
+  }];
 
   return (
-    <div className="relative mb-6 cursor-crosshair shrink-0 h-full w-full" onMouseMove={handleMouseMove} onMouseLeave={() => setCursor(null, null)}>
-      <div className="flex justify-between items-center px-2 mb-0.5 pointer-events-none">
+    <div 
+      className="relative mb-6 cursor-crosshair h-full w-full touch-pan-y" 
+      onMouseMove={handleMouseMove} 
+      onMouseLeave={() => setCursor(null, null)}
+      onTouchStart={handleTouchMove}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={() => setCursor(null, null)}
+      onTouchCancel={() => setCursor(null, null)}
+    >
+      <div className="flex justify-between items-center px-2 mb-0.5 pointer-events-none absolute top-0 z-10">
         <h2 className="text-[10px] font-medium tracking-[0.2em] text-gray-500 uppercase">Delta Time (s)</h2>
       </div>
 
       {cursorRatio !== null && idx !== -1 && (
         <div className="absolute top-5 z-20 pointer-events-none font-mono text-[10px] flex flex-col gap-0.5 pl-2 whitespace-nowrap" style={{ left: `calc(35px + ${cursorRatio} * (100% - 45px))` }}>
           <span className="text-gray-400 text-[9px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{distVal}</span>
-          <span style={{ color: getTeamColor(data1.Team) }} className="drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-            {data1.Driver} Relative: {val1}
-          </span>
+          <span style={{ color: getTeamColor(data1.Team) }} className="drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{data1.Driver} Relative: {val1}</span>
         </div>
       )}
       
       <Plot
+        useResizeHandler={true}
         data={chartData}
         layout={{
           ...BASE_PLOT_LAYOUT,
-          height: 200,
-          margin: { l: 35, r: 10, t: 5, b: 15 },
+          margin: { l: 35, r: 10, t: 15, b: 15 },
           xaxis: { ...BASE_PLOT_LAYOUT.xaxis, gridcolor: '#121212', zeroline: false, showline: false, tickfont: { color: '#666', size: 10 } },
           yaxis: { ...BASE_PLOT_LAYOUT.yaxis, zeroline: true, zerolinecolor: '#444', showline: false, tickfont: { color: '#666', size: 10 } },
           showlegend: false,
-          shapes: cursorDist !== null ? [{ 
-            type: 'line', x0: cursorDist, x1: cursorDist, y0: 0, y1: 1, yref: 'paper', 
-            line: { color: '#E10600', width: 1, dash: 'dash' }
-          }] : []
+          shapes: cursorDist !== null ? [{ type: 'line', x0: cursorDist, x1: cursorDist, y0: 0, y1: 1, yref: 'paper', line: { color: '#E10600', width: 1, dash: 'dash' } }] : []
         }}
-        config={PLOT_CONFIG} style={{ width: '100%' }}
+        config={PLOT_CONFIG} style={{ width: '100%', height: '100%' }}
       />
     </div>
   );
@@ -369,10 +369,7 @@ const TelemetryChart = ({ title, metric, yRange, isBrake = false }: { title: str
   const { data1, data2, cursorDist, cursorRatio, setCursor } = useStore();
   if (!data1) return null;
 
-  let val1 = '-';
-  let val2 = '-';
-  let distVal = '-';
-  let idx = -1;
+  let val1 = '-'; let val2 = '-'; let distVal = '-'; let idx = -1;
 
   if (cursorDist !== null) {
     idx = data1.Distance.findIndex(d => d >= cursorDist);
@@ -399,74 +396,75 @@ const TelemetryChart = ({ title, metric, yRange, isBrake = false }: { title: str
     let minDist = Math.abs(closest - targetDist);
     for (let i = 0; i < data1.Distance.length; i++) {
       const diff = Math.abs(data1.Distance[i] - targetDist);
-      if (diff < minDist) {
-        minDist = diff;
-        closest = data1.Distance[i];
-      }
+      if (diff < minDist) { minDist = diff; closest = data1.Distance[i]; }
     }
     setCursor(closest, ratio);
   };
 
-  const chartData: any[] = [
-    { 
-      x: data1.Distance, y: data1[metric] as number[], type: 'scatter', mode: 'lines', 
-      line: { color: getTeamColor(data1.Team), width: 1.5, dash: isBrake ? 'dot' : 'solid' }, 
-      hoverinfo: 'skip'
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!data1 || !data1.Distance || e.touches.length === 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const plotWidth = rect.width - 45;
+    const touchX = e.touches[0].clientX - rect.left - 35;
+    const ratio = Math.max(0, Math.min(1, touchX / plotWidth));
+    const maxDist = data1.Distance[data1.Distance.length - 1];
+    const targetDist = ratio * maxDist;
+
+    let closest = data1.Distance[0];
+    let minDist = Math.abs(closest - targetDist);
+    for (let i = 0; i < data1.Distance.length; i++) {
+      const diff = Math.abs(data1.Distance[i] - targetDist);
+      if (diff < minDist) { minDist = diff; closest = data1.Distance[i]; }
     }
-  ];
+    setCursor(closest, ratio);
+  };
+
+  const chartData: any[] = [{ 
+    x: data1.Distance, y: data1[metric] as number[], type: 'scatter', mode: 'lines', 
+    line: { color: getTeamColor(data1.Team), width: 1.5, dash: isBrake ? 'dot' : 'solid' }, hoverinfo: 'skip'
+  }];
 
   if (data2 && data2.Distance) {
     chartData.push({ 
       x: data2.Distance, y: data2[metric] as number[], type: 'scatter', mode: 'lines', 
-      line: { color: getTeamColor(data2.Team), width: 1.5, dash: isBrake ? 'dot' : 'solid' }, 
-      hoverinfo: 'skip'
+      line: { color: getTeamColor(data2.Team), width: 1.5, dash: isBrake ? 'dot' : 'solid' }, hoverinfo: 'skip'
     });
   }
 
   return (
     <div 
-      className="relative mb-6 cursor-crosshair shrink-0 h-full w-full" 
-      onMouseMove={handleMouseMove}
+      className="relative mb-6 cursor-crosshair h-full w-full touch-pan-y" 
+      onMouseMove={handleMouseMove} 
       onMouseLeave={() => setCursor(null, null)}
+      onTouchStart={handleTouchMove}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={() => setCursor(null, null)}
+      onTouchCancel={() => setCursor(null, null)}
     >
-      <div className="flex justify-between items-center px-2 mb-0.5 pointer-events-none">
+      <div className="flex justify-between items-center px-2 mb-0.5 pointer-events-none absolute top-0 z-10">
         <h2 className="text-[10px] font-medium tracking-[0.2em] text-gray-500 uppercase">{title}</h2>
       </div>
 
       {cursorRatio !== null && idx !== -1 && (
-        <div 
-          className="absolute top-5 z-20 pointer-events-none font-mono text-[10px] flex flex-col gap-0.5 pl-2 whitespace-nowrap"
-          style={{ left: `calc(35px + ${cursorRatio} * (100% - 45px))` }}
-        >
-          <span className="text-gray-400 text-[9px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-            {distVal}
-          </span>
-          <span style={{ color: getTeamColor(data1.Team) }} className="drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-            {data1.Driver}: {val1}
-          </span>
-          {data2 && (
-            <span style={{ color: getTeamColor(data2.Team) }} className="drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-              {data2.Driver}: {val2}
-            </span>
-          )}
+        <div className="absolute top-5 z-20 pointer-events-none font-mono text-[10px] flex flex-col gap-0.5 pl-2 whitespace-nowrap" style={{ left: `calc(35px + ${cursorRatio} * (100% - 45px))` }}>
+          <span className="text-gray-400 text-[9px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{distVal}</span>
+          <span style={{ color: getTeamColor(data1.Team) }} className="drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{data1.Driver}: {val1}</span>
+          {data2 && <span style={{ color: getTeamColor(data2.Team) }} className="drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{data2.Driver}: {val2}</span>}
         </div>
       )}
       
       <Plot
+        useResizeHandler={true}
         data={chartData}
         layout={{
           ...BASE_PLOT_LAYOUT,
-          height: 200,
-          margin: { l: 35, r: 10, t: 5, b: 15 },
+          margin: { l: 35, r: 10, t: 15, b: 15 },
           xaxis: { ...BASE_PLOT_LAYOUT.xaxis, gridcolor: '#121212', zeroline: false, showline: false, tickfont: { color: '#666', size: 10 } },
           yaxis: { ...BASE_PLOT_LAYOUT.yaxis, range: yRange },
           showlegend: false,
-          shapes: cursorDist !== null ? [{ 
-            type: 'line', x0: cursorDist, x1: cursorDist, y0: 0, y1: 1, yref: 'paper', 
-            line: { color: '#E10600', width: 1, dash: 'dash' }
-          }] : []
+          shapes: cursorDist !== null ? [{ type: 'line', x0: cursorDist, x1: cursorDist, y0: 0, y1: 1, yref: 'paper', line: { color: '#E10600', width: 1, dash: 'dash' } }] : []
         }}
-        config={PLOT_CONFIG} style={{ width: '100%' }}
+        config={PLOT_CONFIG} style={{ width: '100%', height: '100%' }}
       />
     </div>
   );
