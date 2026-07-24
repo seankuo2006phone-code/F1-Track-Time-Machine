@@ -41,6 +41,83 @@ const PLOT_CONFIG = {
   responsive: true,
 };
 
+const updateAIDiagnosticText = (driver1Name: string, driver2Name: string) => {
+  const summaryElement = document.getElementById('ai-dynamic-summary');
+  if (!summaryElement) return;
+
+  const d1Html = `<span class="ai-driver-name text-driver-1">${driver1Name}</span>`;
+  const d2Html = `<span class="ai-driver-name text-driver-2">${driver2Name}</span>`;
+
+  const newReportText = `
+    Based on telemetry data, ${d1Html} demonstrates superior low-speed traction in Sector 1, applying throttle earlier.
+    ${d2Html} claws back time through higher mid-corner minimum speed in Sector 3's complex sequence.
+  `;
+
+  summaryElement.innerHTML = newReportText;
+};
+
+const AI_MODAL_CSS = `
+.ai-diagnostic-container {
+    background-color: #050505;
+    color: #cccccc;
+    font-family: 'Courier New', Courier, monospace;
+    padding: 30px;
+    border-top: 1px solid #222;
+}
+.ai-report-header {
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: #ffffff;
+    margin-bottom: 30px;
+    display: flex;
+    align-items: center;
+}
+.live-sync-badge {
+    background-color: #222;
+    color: #888;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    margin-left: 20px;
+    border-radius: 2px;
+}
+.section-title {
+    font-size: 12px;
+    font-weight: bold;
+    color: #ffffff;
+    margin-bottom: 20px;
+    letter-spacing: 1.5px;
+}
+.bullet-red { color: #ff0000; margin-right: 10px; }
+.bullet-green { color: #00ff00; margin-right: 10px; }
+.ai-summary-text {
+    line-height: 2;
+    font-size: 15px;
+    color: #aaaaaa;
+    max-width: 95%;
+    margin-bottom: 50px;
+}
+.ai-driver-name {
+    padding: 0 4px;
+    /* 這裡只保留一點點 padding 讓顏色字體周圍有點呼吸空間，不會跟其他白字黏太緊 */
+}
+.ai-report-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+}
+.data-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+    font-size: 14px;
+    color: #888;
+}
+.data-value {
+    color: #ddd;
+}
+`;
+
 const BASE_PLOT_LAYOUT = {
   hovermode: 'x unified',
   dragmode: false,
@@ -144,46 +221,66 @@ const useStore = create<StoreState>((set, get) => ({
 const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md">
-      <div className="relative w-11/12 max-w-5xl bg-black text-white flex flex-col h-[85vh] p-8 overflow-y-auto custom-scrollbar border border-white/10">
-        <div className="flex items-center justify-between pb-6 mb-8 border-b border-white/10">
-          <div className="flex items-center space-x-4">
-            <SparklesIcon className="w-5 h-5 text-gray-400" />
-            <h2 className="text-sm font-mono tracking-[0.3em] uppercase text-gray-200">AI TELEMETRY DIAGNOSTIC REPORT</h2>
-            <span className="bg-white/10 text-gray-300 font-mono text-[10px] px-2 py-0.5 tracking-wider">LIVE SYNC_</span>
+      <style>{AI_MODAL_CSS}</style>
+      <div className="ai-diagnostic-container relative w-11/12 max-w-5xl bg-black text-white flex flex-col h-[85vh] p-8 overflow-y-auto custom-scrollbar border border-white/10">
+        <button onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors">
+          <XMarkIcon className="w-6 h-6" />
+        </button>
+
+        <div className="ai-report-header flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2 text-sm uppercase tracking-[0.3em] text-gray-200 font-mono">
+            <span className="sparkle-icon">✨</span>
+            <span>AI TELEMETRY DIAGNOSTIC REPORT</span>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-white transition-colors">
-            <XMarkIcon className="w-6 h-6" />
-          </button>
+          <span className="live-sync-badge bg-white/10 text-gray-300 font-mono text-[10px] px-2 py-0.5 tracking-wider">LIVE SYNC_</span>
         </div>
-        <div className="space-y-8 font-mono text-xs text-gray-300">
-          <div>
-            <h3 className="text-white font-bold tracking-widest uppercase mb-2 text-[11px] flex items-center">
-              <span className="text-red-600 mr-2">■</span> SESSION PERFORMANCE SUMMARY
-            </h3>
-            <p className="leading-relaxed text-gray-400">
-              Based on telemetry data, Driver 1 demonstrates superior low-speed traction in Sector 1, applying throttle earlier. Driver 2 claws back time through higher mid-corner minimum speed in Sector 3's complex sequence.
-            </p>
+
+        <div className="ai-report-section mb-8 border-b border-white/10 pb-6">
+          <div className="section-title flex items-center uppercase tracking-widest text-[11px] text-white mb-3">
+            <span className="bullet-red text-red-600 mr-2">■</span>
+            SESSION PERFORMANCE SUMMARY
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4 border-t border-white/10">
-            <div>
-              <h3 className="text-white font-bold tracking-widest uppercase mb-4 text-[11px] flex items-center">
-                <span className="text-red-600 mr-2">■</span> BRAKING ZONES
-              </h3>
-              <ul className="space-y-3 text-gray-400">
-                <li className="flex justify-between border-b border-white/5 pb-2"><span>Turn 5 Braking Point</span><span className="text-white">Later by 5.2m (100% pressure)</span></li>
-                <li className="flex justify-between border-b border-white/5 pb-2"><span>Turn 8 Deceleration</span><span className="text-white">Peak 5.1G deceleration</span></li>
-                <li className="flex justify-between pb-2"><span>Trail Braking Release</span><span className="text-white">Smoother release curve</span></li>
-              </ul>
+          <p id="ai-dynamic-summary" className="ai-summary-text leading-relaxed text-gray-400">
+            Awaiting telemetry synchronization...
+          </p>
+        </div>
+
+        <div className="ai-report-grid grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="detail-column space-y-3">
+            <div className="section-title flex items-center uppercase tracking-widest text-[11px] text-white">
+              <span className="bullet-red text-red-600 mr-2">■</span>
+              BRAKING ZONES
             </div>
-            <div>
-              <h3 className="text-white font-bold tracking-widest uppercase mb-4 text-[11px] flex items-center">
-                <span className="text-green-500 mr-2">■</span> TRACTION & THROTTLE
-              </h3>
-              <ul className="space-y-3 text-gray-400">
-                <li className="flex justify-between border-b border-white/5 pb-2"><span>Turn 7 Full Throttle</span><span className="text-white">Reached 100% 0.12s earlier</span></li>
-                <li className="flex justify-between border-b border-white/5 pb-2"><span>Low-speed Modulation</span><span className="text-white">Minor input corrections</span></li>
-                <li className="flex justify-between pb-2"><span>Estimated Rear Slip</span><span className="text-white">Optimal slip angle maintained</span></li>
-              </ul>
+            <div className="data-row flex justify-between text-gray-400 border-b border-white/5 pb-2">
+              <span>Turn 5 Braking Point</span>
+              <span className="data-value text-white">Later by 5.2m (100% pressure)</span>
+            </div>
+            <div className="data-row flex justify-between text-gray-400 border-b border-white/5 pb-2">
+              <span>Turn 8 Deceleration</span>
+              <span className="data-value text-white">Peak 5.1G deceleration</span>
+            </div>
+            <div className="data-row flex justify-between text-gray-400 pb-2">
+              <span>Trail Braking Release</span>
+              <span className="data-value text-white">Smoother release curve</span>
+            </div>
+          </div>
+
+          <div className="detail-column space-y-3">
+            <div className="section-title flex items-center uppercase tracking-widest text-[11px] text-white">
+              <span className="bullet-green text-green-500 mr-2">■</span>
+              TRACTION & THROTTLE
+            </div>
+            <div className="data-row flex justify-between text-gray-400 border-b border-white/5 pb-2">
+              <span>Turn 7 Full Throttle</span>
+              <span className="data-value text-white">Reached 100% 0.12s earlier</span>
+            </div>
+            <div className="data-row flex justify-between text-gray-400 border-b border-white/5 pb-2">
+              <span>Low-speed Modulation</span>
+              <span className="data-value text-white">Minor input corrections</span>
+            </div>
+            <div className="data-row flex justify-between text-gray-400 pb-2">
+              <span>Estimated Rear Slip</span>
+              <span className="data-value text-white">Optimal slip angle maintained</span>
             </div>
           </div>
         </div>
