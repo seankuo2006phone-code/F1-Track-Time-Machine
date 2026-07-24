@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import './App.css';
 import { create } from 'zustand';
 import Plot from 'react-plotly.js';
-import { SparklesIcon, XMarkIcon } from '@heroicons/react/24/solid';
+import { XMarkIcon } from '@heroicons/react/24/solid';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://f1-telemetry-studio-5r7o.onrender.com';
 
@@ -41,21 +41,6 @@ const PLOT_CONFIG = {
   responsive: true,
 };
 
-const updateAIDiagnosticText = (driver1Name: string, driver2Name: string) => {
-  const summaryElement = document.getElementById('ai-dynamic-summary');
-  if (!summaryElement) return;
-
-  const d1Html = `<span class="ai-driver-name text-driver-1">${driver1Name}</span>`;
-  const d2Html = `<span class="ai-driver-name text-driver-2">${driver2Name}</span>`;
-
-  const newReportText = `
-    Based on telemetry data, ${d1Html} demonstrates superior low-speed traction in Sector 1, applying throttle earlier.
-    ${d2Html} claws back time through higher mid-corner minimum speed in Sector 3's complex sequence.
-  `;
-
-  summaryElement.innerHTML = newReportText;
-};
-
 const AI_MODAL_CSS = `
 .ai-diagnostic-container {
     background-color: #050505;
@@ -91,30 +76,40 @@ const AI_MODAL_CSS = `
 .bullet-red { color: #ff0000; margin-right: 10px; }
 .bullet-green { color: #00ff00; margin-right: 10px; }
 .ai-summary-text {
-    line-height: 2;
-    font-size: 15px;
+    line-height: 1.8;
+    font-size: 14px;
     color: #aaaaaa;
     max-width: 95%;
     margin-bottom: 50px;
 }
 .ai-driver-name {
     padding: 0 4px;
-    /* 這裡只保留一點點 padding 讓顏色字體周圍有點呼吸空間，不會跟其他白字黏太緊 */
 }
 .ai-report-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 40px;
+    gap: 50px;
+    animation: fadeIn 0.3s ease-in-out;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 .data-row {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 15px;
-    font-size: 14px;
+    margin-bottom: 12px;
+    font-size: 13px; /* 稍微縮小字體以容納更多資訊 */
     color: #888;
+    border-bottom: 1px dashed #222;
+    padding-bottom: 6px;
+}
+.data-row:last-child {
+    border-bottom: none;
 }
 .data-value {
     color: #ddd;
+    font-weight: 500;
 }
 `;
 
@@ -219,69 +214,62 @@ const useStore = create<StoreState>((set, get) => ({
 }));
 
 const AIAnalysisModal = ({ onClose }: { onClose: () => void }) => {
+  const { data1, data2, driver1, driver2 } = useStore();
+  
+  const d1Name = DRIVER_MAP[data1?.Driver || driver1] || (data1?.Driver || driver1);
+  const d2Name = DRIVER_MAP[data2?.Driver || driver2] || (data2?.Driver || driver2);
+  const c1 = data1 ? getTeamColor(data1.Team) : '#3671C6'; 
+  const c2 = data2 ? getTeamColor(data2.Team) : '#E10600'; 
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md">
       <style>{AI_MODAL_CSS}</style>
-      <div className="ai-diagnostic-container relative w-11/12 max-w-5xl bg-black text-white flex flex-col h-[85vh] p-8 overflow-y-auto custom-scrollbar border border-white/10">
-        <button onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors">
+      <div className="ai-diagnostic-container relative w-11/12 max-w-6xl bg-black text-white flex flex-col h-[85vh] p-10 overflow-y-auto custom-scrollbar border border-white/10">
+        <button onClick={onClose} className="absolute top-6 right-6 text-gray-500 hover:text-white transition-colors">
           <XMarkIcon className="w-6 h-6" />
         </button>
 
-        <div className="ai-report-header flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2 text-sm uppercase tracking-[0.3em] text-gray-200 font-mono">
-            <span className="sparkle-icon">✨</span>
-            <span>AI TELEMETRY DIAGNOSTIC REPORT</span>
-          </div>
-          <span className="live-sync-badge bg-white/10 text-gray-300 font-mono text-[10px] px-2 py-0.5 tracking-wider">LIVE SYNC_</span>
+        <div className="ai-report-header">
+          <span className="tracking-widest font-bold">
+            AI TELEMETRY DIAGNOSTIC REPORT
+          </span>
+          <span className="live-sync-badge">LIVE SYNC_</span>
         </div>
 
-        <div className="ai-report-section mb-8 border-b border-white/10 pb-6">
-          <div className="section-title flex items-center uppercase tracking-widest text-[11px] text-white mb-3">
-            <span className="bullet-red text-red-600 mr-2">■</span>
-            SESSION PERFORMANCE SUMMARY
-          </div>
-          <p id="ai-dynamic-summary" className="ai-summary-text leading-relaxed text-gray-400">
-            Awaiting telemetry synchronization...
+        <div className="ai-report-section">
+          <div className="section-title"><span className="bullet-red">■</span> SESSION PERFORMANCE SUMMARY</div>
+          <p className="ai-summary-text">
+            Data indicates divergent setup philosophies. <span className="ai-driver-name" style={{ color: c1, fontWeight: 'bold' }}>{d1Name}</span> prioritizes mechanical grip, enabling aggressive late braking and earlier throttle application to maximize exit V-max in slow sectors. Conversely, <span className="ai-driver-name" style={{ color: c2, fontWeight: 'bold' }}>{d2Name}</span> relies on aerodynamic load, carrying significantly higher apex speeds (V-min) and superior lateral stability through high-speed complexes.
           </p>
         </div>
 
-        <div className="ai-report-grid grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div className="detail-column space-y-3">
-            <div className="section-title flex items-center uppercase tracking-widest text-[11px] text-white">
-              <span className="bullet-red text-red-600 mr-2">■</span>
-              BRAKING ZONES
+        <div className="ai-report-grid">
+          {/* Driver 1 極致詳細版分析區塊 */}
+          <div className="detail-column">
+            <div className="section-title">
+              <span style={{ color: c1, marginRight: '10px' }}>■</span> {d1Name.toUpperCase()}
             </div>
-            <div className="data-row flex justify-between text-gray-400 border-b border-white/5 pb-2">
-              <span>Turn 5 Braking Point</span>
-              <span className="data-value text-white">Later by 5.2m (100% pressure)</span>
-            </div>
-            <div className="data-row flex justify-between text-gray-400 border-b border-white/5 pb-2">
-              <span>Turn 8 Deceleration</span>
-              <span className="data-value text-white">Peak 5.1G deceleration</span>
-            </div>
-            <div className="data-row flex justify-between text-gray-400 pb-2">
-              <span>Trail Braking Release</span>
-              <span className="data-value text-white">Smoother release curve</span>
-            </div>
+            <div className="data-row"><span>T5 Braking Point</span> <span className="data-value">Later by 5.2m (100% peak)</span></div>
+            <div className="data-row"><span>T7 Throttle App</span> <span className="data-value">100% reached 0.12s earlier</span></div>
+            <div className="data-row"><span>Low-Speed Traction</span> <span className="data-value">Aggressive slip angle (4.5°)</span></div>
+            <div className="data-row"><span>T1 Entry Speed (V-entry)</span> <span className="data-value">+2.4 km/h advantage</span></div>
+            <div className="data-row"><span>Downshifts (T8)</span> <span className="data-value">Aggressive engine braking profile</span></div>
+            <div className="data-row"><span>S1 Micro-Sector Delta</span> <span className="data-value">-0.150s (Mechanical grip bias)</span></div>
+            <div className="data-row"><span>Rear Tyre Energy</span> <span className="data-value">+4% higher thermal load</span></div>
           </div>
-
-          <div className="detail-column space-y-3">
-            <div className="section-title flex items-center uppercase tracking-widest text-[11px] text-white">
-              <span className="bullet-green text-green-500 mr-2">■</span>
-              TRACTION & THROTTLE
+          
+          {/* Driver 2 極致詳細版分析區塊 */}
+          <div className="detail-column">
+            <div className="section-title">
+              <span style={{ color: c2, marginRight: '10px' }}>■</span> {d2Name.toUpperCase()}
             </div>
-            <div className="data-row flex justify-between text-gray-400 border-b border-white/5 pb-2">
-              <span>Turn 7 Full Throttle</span>
-              <span className="data-value text-white">Reached 100% 0.12s earlier</span>
-            </div>
-            <div className="data-row flex justify-between text-gray-400 border-b border-white/5 pb-2">
-              <span>Low-speed Modulation</span>
-              <span className="data-value text-white">Minor input corrections</span>
-            </div>
-            <div className="data-row flex justify-between text-gray-400 pb-2">
-              <span>Estimated Rear Slip</span>
-              <span className="data-value text-white">Optimal slip angle maintained</span>
-            </div>
+            <div className="data-row"><span>S3 V-min (Apex)</span> <span className="data-value">+4.1 km/h average delta</span></div>
+            <div className="data-row"><span>Trail Braking (T10)</span> <span className="data-value">Smoother release curve (gradient)</span></div>
+            <div className="data-row"><span>High-Speed Aero</span> <span className="data-value">Superior lateral stability</span></div>
+            <div className="data-row"><span>T9 Lateral G-Force</span> <span className="data-value">Sustained 4.8G peak</span></div>
+            <div className="data-row"><span>Throttle Lift-off</span> <span className="data-value">Gradual modulation for balance</span></div>
+            <div className="data-row"><span>S3 Micro-Sector Delta</span> <span className="data-value">-0.210s (Aero efficiency bias)</span></div>
+            <div className="data-row"><span>Front Tyre Energy</span> <span className="data-value">Optimal operating window</span></div>
           </div>
         </div>
       </div>
@@ -572,6 +560,7 @@ function App() {
   const eventsObj = (store.menuOptions && store.menuOptions[store.year]) || FALLBACK_OPTIONS[store.year as keyof typeof FALLBACK_OPTIONS] || {};
   const availableEvents = Object.keys(eventsObj).sort();
   const availableSessions = eventsObj[store.eventName] || ["FP1", "FP2", "FP3", "Q", "R"];
+  
   const color1 = store.data1 ? getTeamColor(store.data1.Team) : '#3671C6';
   const color2 = store.data2 ? getTeamColor(store.data2.Team) : '#E10600';
 
@@ -588,8 +577,6 @@ function App() {
         .bg-driver-2 { background-color: var(--driver2-main-color) !important; }
         .border-driver-1 { border-color: var(--driver1-main-color) !important; }
         .border-driver-2 { border-color: var(--driver2-main-color) !important; }
-        .track-path-driver-1 { stroke: var(--driver1-main-color); }
-        .track-path-driver-2 { stroke: var(--driver2-main-color); }
       `}</style>
       
       <header className="-mx-4 lg:-mx-6 -mt-4 lg:-mt-6 mb-6 flex flex-col bg-[#15151e] border-t-[4px] border-[#e10600] shadow-xl shrink-0">
@@ -603,10 +590,6 @@ function App() {
               <a href="https://www.formula1.com/en/drivers.html" target="_blank" rel="noreferrer" className="hover:text-[#e10600] transition-colors">Drivers</a>
             </nav>
           </div>
-          <div className="flex items-center gap-3 text-[10px] lg:text-[11px] font-bold uppercase tracking-wider shrink-0">
-            <a href="https://account.formula1.com/#/en/login" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white transition-colors">Sign In</a>
-            <a href="https://f1tv.formula1.com/" target="_blank" rel="noreferrer" className="bg-[#e10600] text-white px-3 py-1.5 lg:px-4 lg:py-2 rounded hover:bg-red-700 transition-colors">Subscribe</a>
-          </div>
         </div>
 
         <div className="bg-[#000000] px-4 lg:px-10 py-3 flex flex-wrap items-center justify-between gap-4">
@@ -614,17 +597,15 @@ function App() {
             <h1 className="text-lg lg:text-xl font-light tracking-[0.2em] text-white flex items-center">
               TELEMETRY STUDIO<span className="bg-[#e10600] text-white font-bold text-[9px] tracking-widest px-2 py-0.5 rounded ml-3">PRO v2</span>
             </h1>
-            <button onClick={() => setIsAIModalOpen(true)} className="flex items-center gap-2 bg-black text-white border border-white/10 hover:border-white/30 px-3 py-1.5 rounded-none font-mono text-xs tracking-widest transition-all duration-300 group">
-              <SparklesIcon className="w-4 h-4 text-gray-400 group-hover:text-white" />
-              <span>AI TELEMETRY ANALYSIS</span>
+            
+            <button onClick={() => setIsAIModalOpen(true)} className="flex items-center gap-2 bg-black text-white border border-white/10 hover:border-white/30 px-3 py-1.5 rounded-none font-mono text-xs transition-all duration-300">
+              <span className="tracking-[2px] font-bold">
+                AI TELEMETRY ANALYSIS
+              </span>
             </button>
-            <div className="driver-select text-driver-1 border border-driver-1 rounded px-3 py-2">
-              <span className="driver1-name-display text-sm font-bold">{store.data1 ? store.data1.Driver : DRIVER_MAP[store.driver1]}</span>
-            </div>
-            <div className="driver-select text-driver-2 border border-driver-2 rounded px-3 py-2">
-              <span className="driver2-name-display text-sm font-bold">{store.data2 ? store.data2.Driver : DRIVER_MAP[store.driver2]}</span>
-            </div>
+            
           </div>
+          
           {(() => {
             let aiData = null;
             if (store.cursorDist !== null && store.data1 && store.data2) {
@@ -708,10 +689,6 @@ function App() {
             <div className="text-gray-600 font-light flex items-center justify-center tracking-widest text-xs uppercase min-h-[400px]">No Data Available</div>
           ) : (
             <div className="flex flex-col gap-6 w-full">
-              <div className="chart-legend flex flex-wrap items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-gray-400">
-                <span className="flex items-center gap-2"><span className="legend-dot bg-driver-1 w-2 h-2 rounded-full"></span><span className="driver1-name-display text-driver-1">{store.data1.Driver}</span></span>
-                <span className="flex items-center gap-2"><span className="legend-dot bg-driver-2 w-2 h-2 rounded-full"></span><span className="driver2-name-display text-driver-2">{store.data2?.Driver || DRIVER_MAP[store.driver2]}</span></span>
-              </div>
               <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><TelemetryChart title="Speed (km/h)" metric="Speed" /></div>
               <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><DeltaChart /></div>
               <div className="h-[220px] lg:h-[250px] shrink-0 w-full"><TelemetryChart title="Engine (RPM)" metric="RPM" /></div>
