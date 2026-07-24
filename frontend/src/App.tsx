@@ -270,7 +270,7 @@ const DeltaChart = () => {
 
   return (
     <div 
-      className="relative mb-6 cursor-crosshair h-full w-full touch-pan-y" 
+      className="relative mb-6 cursor-crosshair h-full w-full touch-pan-y overflow-hidden" 
       onMouseMove={handleMouseMove} onMouseLeave={() => setCursor(null, null)}
       onTouchStart={handleTouchMove} onTouchMove={handleTouchMove}
       onTouchEnd={() => setCursor(null, null)} onTouchCancel={() => setCursor(null, null)}
@@ -279,7 +279,14 @@ const DeltaChart = () => {
         <h2 className="text-[10px] font-medium tracking-[0.2em] text-gray-500 uppercase">Delta Time (s)</h2>
       </div>
       {cursorRatio !== null && idx !== -1 && (
-        <div className="absolute top-5 z-20 pointer-events-none font-mono text-[10px] flex flex-col gap-0.5 pl-2 whitespace-nowrap" style={{ left: `calc(35px + ${cursorRatio} * (100% - 45px))` }}>
+        <div 
+          className="absolute top-5 z-20 pointer-events-none font-mono text-[10px] flex flex-col gap-0.5 whitespace-nowrap" 
+          style={{ 
+            left: `calc(35px + ${cursorRatio} * (100% - 45px))`,
+            transform: cursorRatio > 0.65 ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)',
+            alignItems: cursorRatio > 0.65 ? 'flex-end' : 'flex-start'
+          }}
+        >
           <span className="text-gray-400 text-[9px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{distVal}</span>
           <span style={{ color: getTeamColor(data1.Team) }} className="drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{data1.Driver} Relative: {val1}</span>
         </div>
@@ -351,7 +358,7 @@ const TelemetryChart = ({ title, metric, yRange, isBrake = false }: { title: str
 
   return (
     <div 
-      className="relative mb-6 cursor-crosshair h-full w-full touch-pan-y" 
+      className="relative mb-6 cursor-crosshair h-full w-full touch-pan-y overflow-hidden" 
       onMouseMove={handleMouseMove} onMouseLeave={() => setCursor(null, null)}
       onTouchStart={handleTouchMove} onTouchMove={handleTouchMove}
       onTouchEnd={() => setCursor(null, null)} onTouchCancel={() => setCursor(null, null)}
@@ -360,7 +367,14 @@ const TelemetryChart = ({ title, metric, yRange, isBrake = false }: { title: str
         <h2 className="text-[10px] font-medium tracking-[0.2em] text-gray-500 uppercase">{title}</h2>
       </div>
       {cursorRatio !== null && idx !== -1 && (
-        <div className="absolute top-5 z-20 pointer-events-none font-mono text-[10px] flex flex-col gap-0.5 pl-2 whitespace-nowrap" style={{ left: `calc(35px + ${cursorRatio} * (100% - 45px))` }}>
+        <div 
+          className="absolute top-5 z-20 pointer-events-none font-mono text-[10px] flex flex-col gap-0.5 whitespace-nowrap" 
+          style={{ 
+            left: `calc(35px + ${cursorRatio} * (100% - 45px))`,
+            transform: cursorRatio > 0.65 ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)',
+            alignItems: cursorRatio > 0.65 ? 'flex-end' : 'flex-start'
+          }}
+        >
           <span className="text-gray-400 text-[9px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{distVal}</span>
           <span style={{ color: getTeamColor(data1.Team) }} className="drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{data1.Driver}: {val1}</span>
           {data2 && <span style={{ color: getTeamColor(data2.Team) }} className="drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{data2.Driver}: {val2}</span>}
